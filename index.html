@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Senior Git Commit Generator</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card-bg: #1e293b;
+        --text: #e2e8f0;
+        --accent: #38bdf8;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --success: #22c55e;
+        --border: #334155;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        padding: 2rem;
+        line-height: 1.6;
+      }
+
+      .container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        max-width: 1200px;
+        width: 100%;
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      h1 {
+        margin-top: 0;
+        color: var(--accent);
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .card {
+        background: var(--card-bg);
+        padding: 2rem;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #94a3b8;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 0.75rem;
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: white;
+        font-family: inherit;
+        margin-bottom: 1.5rem;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .row {
+        display: flex;
+        gap: 1rem;
+      }
+      .col {
+        flex: 1;
+      }
+
+      /* Counter styles */
+      .counter {
+        font-size: 0.8rem;
+        text-align: right;
+        margin-top: -1.2rem;
+        margin-bottom: 1.5rem;
+        color: #64748b;
+      }
+      .counter.limit {
+        color: var(--danger);
+      }
+      .counter.warn {
+        color: var(--warning);
+      }
+
+      /* Preview Area */
+      .preview-box {
+        background: #000;
+        padding: 1.5rem;
+        border-radius: 6px;
+        font-family: "Courier New", Courier, monospace;
+        white-space: pre-wrap;
+        position: relative;
+        border-left: 4px solid var(--accent);
+        min-height: 150px;
+      }
+
+      .copy-btn {
+        background: var(--accent);
+        color: #0f172a;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 1rem;
+        transition: filter 0.2s;
+      }
+
+      .copy-btn:hover {
+        filter: brightness(1.1);
+      }
+      .copy-btn:active {
+        transform: translateY(1px);
+      }
+
+      .tips {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 2rem;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 1rem;
+        border-radius: 6px;
+      }
+      .tips ul {
+        padding-left: 1.2rem;
+        margin: 0;
+      }
+      .tips li {
+        margin-bottom: 0.5rem;
+      }
+
+      /* Ruler for 72 chars guide in textarea could be complex, sticking to simple validaton for now */
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>🛠️ Commit Composer</h1>
+
+        <div class="row">
+          <div class="col" style="flex: 0 0 30%">
+            <label for="type">Tipo (Type)</label>
+            <select id="type">
+              <option value="feat">feat (Nuova funzionalità)</option>
+              <option value="fix">fix (Bug fix)</option>
+              <option value="docs">docs (Documentazione)</option>
+              <option value="style">style (Formattazione, ; mancanti)</option>
+              <option value="refactor">
+                refactor (No bug fix, no feature)
+              </option>
+              <option value="test">test (Test aggiunti/modificati)</option>
+              <option value="chore">chore (Build, dipendenze)</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="scope">Ambito (Scope) - Opzionale</label>
+            <input type="text" id="scope" placeholder="es. auth, home, api" />
+          </div>
+        </div>
+
+        <label for="subject">Oggetto (Subject) - Max 50 caratteri</label>
+        <input
+          type="text"
+          id="subject"
+          placeholder="es. aggiungi validazione email al login"
+          maxlength="70"
+        />
+        <div id="subject-counter" class="counter">0 / 50</div>
+
+        <label for="body">Corpo (Body) - Spiega il "Perché"</label>
+        <textarea
+          id="body"
+          rows="6"
+          placeholder="Il problema era che...&#10;Questa modifica risolve..."
+        ></textarea>
+        <div id="body-counter" class="counter">
+          Linee consigliate max 72 caratteri
+        </div>
+
+        <label for="footer">Footer (Issues / Breaking Changes)</label>
+        <input
+          type="text"
+          id="footer"
+          placeholder="es. Fixes #123, Related to #45"
+        />
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column">
+        <h1>👁️ Anteprima Git</h1>
+
+        <div class="preview-box" id="preview"></div>
+
+        <button class="copy-btn" id="copyBtn">Copia Messaggio</button>
+
+        <div class="tips">
+          <strong>💡 Senior Tips:</strong>
+          <ul>
+            <li>Usa l'imperativo ("aggiungi" non "aggiunto").</li>
+            <li>Non mettere il punto alla fine dell'oggetto.</li>
+            <li>
+              Il corpo deve spiegare <em>perché</em> hai fatto la modifica.
+            </li>
+            <li>
+              Se il messaggio è difficile da scrivere, il commit fa troppe cose
+              (non è atomico).
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Elements
+      const fields = {
+        type: document.getElementById("type"),
+        scope: document.getElementById("scope"),
+        subject: document.getElementById("subject"),
+        body: document.getElementById("body"),
+        footer: document.getElementById("footer"),
+      };
+      const preview = document.getElementById("preview");
+      const subjectCounter = document.getElementById("subject-counter");
+      const copyBtn = document.getElementById("copyBtn");
+
+      // Update Logic
+      function updatePreview() {
+        const type = fields.type.value;
+        const scope = fields.scope.value.trim();
+        let subject = fields.subject.value; // Don't trim yet to allow typing space
+        const body = fields.body.value.trim();
+        const footer = fields.footer.value.trim();
+
+        // 1. Header Construction
+        let header = `${type}`;
+        if (scope) {
+          header += `(${scope.toLowerCase()})`;
+        }
+        header += `: ${subject}`;
+
+        // 2. Validate Subject Length
+        const subjectLen = header.length;
+        subjectCounter.innerText = `${subjectLen} / 50 caratteri totali (header)`;
+
+        if (subjectLen <= 50) {
+          subjectCounter.className = "counter";
+        } else if (subjectLen <= 72) {
+          subjectCounter.className = "counter warn";
+          subjectCounter.innerText += " (Attenzione: > 50)";
+        } else {
+          subjectCounter.className = "counter limit";
+          subjectCounter.innerText += " (Troppo lungo!)";
+        }
+
+        // 3. Assemble Full Message
+        let fullMessage = header;
+
+        if (body) {
+          fullMessage += `\n\n${wrapText(body, 72)}`;
+        }
+
+        if (footer) {
+          fullMessage += `\n\n${footer}`;
+        }
+
+        preview.innerText = fullMessage;
+      }
+
+      // Helper: Wrap text at 72 chars (Soft wrap for display mainly, users should manually format for best results, but this helps)
+      function wrapText(text, maxLength) {
+        // Simple logic: maintain existing newlines, but strictly speaking git doesn't auto-wrap.
+        // We just display it as is. The user is responsible for hitting enter.
+        // However, we can warn in the UI if a line is too long.
+        return text;
+      }
+
+      // Event Listeners
+      Object.values(fields).forEach((field) => {
+        field.addEventListener("input", updatePreview);
+      });
+
+      // Copy to Clipboard
+      copyBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(preview.innerText).then(() => {
+          const originalText = copyBtn.innerText;
+          copyBtn.innerText = "Copiato! 🚀";
+          copyBtn.style.background = "var(--success)";
+          setTimeout(() => {
+            copyBtn.innerText = originalText;
+            copyBtn.style.background = "var(--accent)";
+          }, 2000);
+        });
+      });
+
+      // Initial call
+      updatePreview();
+    </script>
+  </body>
+</html>
